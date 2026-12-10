@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const origin = 'http://localhost:4567';
 const endpoint = '/api/maker/manage/activities';
 const timestamp = Date.now();
@@ -36,7 +37,7 @@ async function update(record, action, fields={}, status=200) {
  return result;
 }
 (async()=>{
- const {adminPassword}=JSON.parse(fs.readFileSync('runtime/local-secrets.json','utf8'));
+ const {adminPassword}=JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../runtime/local-secrets.json'),'utf8'));
  await admin.login('admin',adminPassword);
  await guest.get('/activities');
  await guest.get(endpoint,403);

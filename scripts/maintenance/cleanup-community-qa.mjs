@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
-const require=createRequire(new URL('../forum/package.json',import.meta.url));
+const require=createRequire(new URL('../../forum/package.json',import.meta.url));
 const sharp=require('sharp');
 const base='http://localhost:4567';
-const secrets=JSON.parse(fs.readFileSync(new URL('./local-secrets.json',import.meta.url)));
+const secrets=JSON.parse(fs.readFileSync(new URL('../../runtime/local-secrets.json',import.meta.url)));
 class Client{
  cookie='';csrf='';
  async call(path,options={}){const r=await fetch(base+path,{redirect:'manual',...options,headers:{cookie:this.cookie,'x-csrf-token':this.csrf,...options.headers}});if(r.headers.getSetCookie().length)this.cookie=r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');return r;}
@@ -14,8 +14,8 @@ class Client{
 }
 const json=(method,body)=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 
-const admin=new Client();await admin.login('admin',secrets.adminPassword);
-const rows=(await admin.data('/api/maker/manage/categories')).items;
-const row=rows.find(c=>c.cid===11&&c.name==='界面验证临时分区'&&c.description==='验证新建分区表单提交，完成后由测试脚本清理。');
-if(row){await admin.data('/api/maker/manage/categories/'+row.cid,json('PUT',{...row,isSection:true,disabled:true}));await admin.data('/api/maker/manage/categories/'+row.cid,json('DELETE',{name:row.name}));}
-console.log('UI test category cleaned; original categories retained.');
+
+
+const admin=new Client();await admin.login('admin',secrets.adminPassword);const known=new Map([[6,'structure_qa_1794832702525'],[7,'banner_qa_1794834507339'],[8,'member_qa_1795193780029'],[9,'member_qa_1795193798144'],[11,'structure_qa_1795194033211']]);const rows=await admin.data('/api/maker/manage/users');let count=0;
+for(const u of rows.items){if(known.get(u.uid)===u.username){assert(!u.isAdmin&&u.postcount===0);await admin.data('/api/v3/users/'+u.uid,{method:'DELETE'});assert.equal((await admin.call('/api/v3/users/'+u.uid,{method:'HEAD'})).status,404);count++;}}
+console.log('Removed '+count+' empty accounts created by the verification scripts.');

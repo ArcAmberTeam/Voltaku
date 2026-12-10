@@ -4,7 +4,7 @@ const path = require('node:path');
 const assert = require('node:assert/strict');
 const { createRequire } = require('node:module');
 const { finished } = require('node:stream/promises');
-const req = createRequire(path.resolve(__dirname, '../forum/package.json'));
+const req = createRequire(path.resolve(__dirname, '../../forum/package.json'));
 const archiveReq = createRequire(req.resolve('archiver'));
 const readdirReq = createRequire(archiveReq.resolve('readdir-glob'));
 const prettyReq = createRequire(req.resolve('pretty'));
@@ -15,7 +15,7 @@ const { ZipArchive } = req('archiver');
 const { unzipSync, strFromU8 } = req('fflate');
 const { rimraf } = req('rimraf');
 const checks = [];
-const fixtureParent = path.resolve(__dirname, 'security-fixtures');
+const fixtureParent = path.resolve(__dirname, '../../runtime/security-fixtures');
 fs.mkdirSync(fixtureParent, { recursive:true });
 const fixture = fs.mkdtempSync(path.join(fixtureParent, 'compat-'));
 function inside(target) {
@@ -77,7 +77,7 @@ async function zip(append) {
    if(name.endsWith('/js-yaml'))assert(!semver.satisfies(data.version,'>=4.0.0 <4.3.2'),name);
   }
   checks.push('Lockfile contains no versions in the remediated advisory ranges');
-  fs.writeFileSync(path.join(__dirname,'security-dependency-verification.json'),JSON.stringify({passed:true,timestamp:new Date().toISOString(),checks},null,2));
+  fs.writeFileSync(path.join(__dirname, '../../runtime/security-dependency-verification.json'),JSON.stringify({passed:true,timestamp:new Date().toISOString(),checks},null,2));
   console.log(checks.map(x=>'PASS '+x).join('\n'));
  } finally { fs.rmSync(inside(fixture),{recursive:true,force:true}); }
 })().catch(error=>{console.error(error);process.exitCode=1;});

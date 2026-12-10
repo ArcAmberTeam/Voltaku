@@ -69,6 +69,10 @@ Windows 无需安装 Docker。PostgreSQL 的官方数据库二进制由 `@embedd
 
 - `forum/`：上游论坛源码、运行依赖、构建产物和配置。
 - `plugins/nodebb-plugin-maker-resources/`：资源广场插件源码。
+- `scripts/database/`：本地 PostgreSQL 工具依赖和论坛初始化脚本。在仓库根目录运行 `npm ci --prefix scripts/database` 安装依赖。Windows 启停脚本优先使用此处的 PostgreSQL 工具，也兼容原来装在 `runtime/node_modules/` 的版本。
+- `scripts/maintenance/`：示例素材、站点检查与清理脚本。
+- `tests/integration/`：Voltaku 的集成验证脚本，从仓库根目录按需执行。完整流程需要运行中的本地论坛和测试账号配置，会写入测试数据。
+- `runtime/`：本机运行数据、凭据、日志和验证产物，内容由 Git 忽略。
 - `runtime/data/`：PostgreSQL 数据，**不要删除**。
 - `runtime/resources/`：资源文件与封面，**不要删除**。
 - `runtime/editor-images/`：图文封面，**不要删除**；未发布封面仅作者和管理员可访问。
@@ -87,11 +91,11 @@ Windows 无需安装 Docker。PostgreSQL 的官方数据库二进制由 `@embedd
 
 ## 验证与后续范围
 
-集成测试覆盖管理员登录、发布与讨论帖关联、文件字节一致性、收藏、编辑、未登录写入拒绝、CSRF、危险外链拒绝、下架后的文件访问拒绝、分类和文本搜索。验证脚本为 `runtime/verify.mjs`，会创建并下架临时测试资源。
+集成测试覆盖管理员登录、发布与讨论帖关联、文件字节一致性、收藏、编辑、未登录写入拒绝、CSRF、危险外链拒绝、下架后的文件访问拒绝、分类和文本搜索。验证脚本为 `tests/integration/verify.mjs`，会创建并下架临时测试资源。
 
-图文与后台验证脚本为 `runtime/verify-editorial.mjs`，覆盖普通成员越权拒绝、私有草稿、未发布封面保护、HTML 清理、图文发布和编辑、跨作者编辑拒绝、精选/置顶/锁定/删除恢复、资源上下架恢复与设置保存。脚本创建临时账号和内容并清理；下架的测试资源会保留在后台恢复列表。两张演示帖子封面为本项目原创 SVG 插画。
+图文与后台验证脚本为 `tests/integration/verify-editorial.mjs`，覆盖普通成员越权拒绝、私有草稿、未发布封面保护、HTML 清理、图文发布和编辑、跨作者编辑拒绝、精选/置顶/锁定/删除恢复、资源上下架恢复与设置保存。脚本创建临时账号和内容并清理；下架的测试资源会保留在后台恢复列表。两张演示帖子封面为本项目原创 SVG 插画。
 
-板块管理验证脚本为 `runtime/verify-management.mjs`。验证管理员权限、CSRF、创建分区与子板块、父级循环拒绝、排序、编辑、启停、分区帖子聚合、帖子移动、资源发布板块保护和非空板块删除拒绝；临时板块、帖子与账号在结束时清理，并检查原有结构未改变。
+板块管理验证脚本为 `tests/integration/verify-management.mjs`。验证管理员权限、CSRF、创建分区与子板块、父级循环拒绝、排序、编辑、启停、分区帖子聚合、帖子移动、资源发布板块保护和非空板块删除拒绝；临时板块、帖子与账号在结束时清理，并检查原有结构未改变。
 
 已实现 STL/3MF 几何预览、同一资源多版本历史和独立资源审核队列。普通成员的新资源与新版本默认需要审核；管理员提交直接发布。资源审核可在运营后台单独设置；关闭后，仍遵守论坛原有账号审核规则。审核期间不会公开新文件，也不会替换已经发布的版本。尚未实现模型切片、一键打印、积分交易或公网部署。邮件发送和浏览器推送未配置；站内通知可用。
 
@@ -107,7 +111,7 @@ NodeBB 与本插件使用 GPL-3.0；其他依赖遵循各自许可证。示例�
 - `/manage?section=users` 提供本地成员搜索（用户名前缀 / UID）、正常/封禁状态筛选、邮箱验证状态、封禁/解禁、撤销全部登录会话。高级用户组、管理员、版主、权限配置仍由 NodeBB 原生后台处理。
 - 账号操作要求管理员身份和 CSRF 校验，保护当前账号及所有管理员。操作必须填写原因并记录日志；封禁支持 1/7/30 天或永久，会撤销已有会话。重复封禁/解禁会被拒绝，界面阻止重复提交。
 - 自定义页面与 API 增加 private/no-store、nosniff、同源框架限制、引用来源策略；写入接口按 IP 限制每分钟 120 次，上传每分钟 15 次，超限返回 429 和 Retry-After。限流为单进程内存实现，重启后重置；多实例部署需改用共享存储。
-- `runtime/verify-community.mjs` 覆盖成员权限、CSRF、账号保护、输入校验、会话失效、封禁/解禁、响应头、筛选和限流。结果写入 `runtime/community-verification.json`。测试账号在结束时清理。
+- `tests/integration/verify-community.mjs` 覆盖成员权限、CSRF、账号保护、输入校验、会话失效、封禁/解禁、响应头、筛选和限流。结果写入 `runtime/community-verification.json`。测试账号在结束时清理。
 - 此次排版参照科创社区的信息组织方式：https://www.kechuang.org/n/community 。保留本项目品牌、素材与功能。
 
 桌面与 390px 手机布局已检查，预览保存为 runtime/community-home.jpg、runtime/community-mobile.jpg、runtime/community-admin.jpg。该轮留存的 7 个依赖告警已在后续安全修复中清零。
@@ -142,7 +146,7 @@ NodeBB 与本插件使用 GPL-3.0；其他依赖遵循各自许可证。示例�
 
 查看器源码：`plugins/nodebb-plugin-maker-resources/viewer.mjs`；修改后执行 `node scripts/build-model-viewer.cjs`，并更新页面资源版本号以刷新浏览器缓存。Three.js 固定为 0.187.0，打包文件在本机提供，不依赖外部 CDN。
 
-验证命令：`node scripts/verify-resource-versions.mjs`；仅运行模型解析边界测试可加 `--models-only`。测试创建临时账号与资源并清理账号、下架资源；结果为 `runtime/resource-version-verification.json`。原有 `runtime/verify.mjs` 中的“四份示例”和“普通成员直接发布”断言属于旧版行为，新资源功能以此新脚本为准。论坛图文与后台回归 `runtime/verify-editorial.mjs` 也已通过。实际浏览器验证了上传、替换版本文件、STL/3MF 切换、线框、历史版本选择、管理员审核，以及 390px 手机布局。截图保存为 `runtime/resource-model-preview.jpg`、`runtime/resource-model-mobile.jpg`、`runtime/resource-management-ui.jpg`。
+验证命令：`node tests/integration/verify-resource-versions.mjs`；仅运行模型解析边界测试可加 `--models-only`。测试创建临时账号与资源并清理账号、下架资源；结果为 `runtime/resource-version-verification.json`。原有 `tests/integration/verify.mjs` 中的“四份示例”和“普通成员直接发布”断言属于旧版行为，新资源功能以此新脚本为准。论坛图文与后台回归 `tests/integration/verify-editorial.mjs` 也已通过。实际浏览器验证了上传、替换版本文件、STL/3MF 切换、线框、历史版本选择、管理员审核，以及 390px 手机布局。截图保存为 `runtime/resource-model-preview.jpg`、`runtime/resource-model-mobile.jpg`、`runtime/resource-management-ui.jpg`。
 
 新增依赖后完整锁文件审计为 0 告警：`runtime/resources-audit-full.json`。此次改动前源码与依赖备份位置记于 `runtime/resource-upgrade-backup-path.txt`；原有公开资源的标题、版本与文件 ID 已通过前后核对。
 
@@ -163,4 +167,4 @@ NodeBB 与本插件使用 GPL-3.0；其他依赖遵循各自许可证。示例�
 
 筛选支持资源分类、关键词、模型格式（STL / 3MF / OBJ / STEP / IGES / BLEND / F3D / SCAD）、多个标签和最低/最高下载次数；标签是忽略大小写并进行 Unicode 规范化的完整匹配，多标签取交集。标签计数随当前结果变化，格式计数考虑其他筛选条件。可按最新发布、最近更新或下载最多排序。条件保存在 URL 中，切换排序、翻页及添加标签时保留，可单独移除或清空；“我的创作”显示自己的最新版本与审核状态。格式识别只根据本版本直接上传的文件，不扫描 ZIP 内部文件。
 
-验证：`node scripts/verify-gallery.mjs`，报告 `runtime/gallery-verification.json`。覆盖自动封面、WebP 内容、手动替换、3MF 封面来源选择、历史图片不变、审核隔离、格式/精确标签/下载量筛选、非法参数拒绝、下架保护及原有资源核对。资源版本与下载回归 `node scripts/verify-resource-versions.mjs` 也已通过。生产依赖审计仍为 0 告警，见 `runtime/gallery-audit-production.json`。修改前插件备份路径记录于 `runtime/gallery-backup-path.txt`。
+验证：`node tests/integration/verify-gallery.mjs`，报告 `runtime/gallery-verification.json`。覆盖自动封面、WebP 内容、手动替换、3MF 封面来源选择、历史图片不变、审核隔离、格式/精确标签/下载量筛选、非法参数拒绝、下架保护及原有资源核对。资源版本与下载回归 `node tests/integration/verify-resource-versions.mjs` 也已通过。生产依赖审计仍为 0 告警，见 `runtime/gallery-audit-production.json`。修改前插件备份路径记录于 `runtime/gallery-backup-path.txt`。

@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
-const require=createRequire(new URL('../forum/package.json',import.meta.url));
+const require=createRequire(new URL('../../forum/package.json',import.meta.url));
 const sharp=require('sharp');
 const base='http://localhost:4567';
-const secrets=JSON.parse(fs.readFileSync(new URL('./local-secrets.json',import.meta.url)));
+const secrets=JSON.parse(fs.readFileSync(new URL('../../runtime/local-secrets.json',import.meta.url)));
 class Client{
  cookie='';csrf='';
  async call(path,options={}){const r=await fetch(base+path,{redirect:'manual',...options,headers:{cookie:this.cookie,'x-csrf-token':this.csrf,...options.headers}});if(r.headers.getSetCookie().length)this.cookie=r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');return r;}
@@ -58,5 +58,5 @@ try{
  if(uid)await admin.data('/api/v3/users/'+uid,{method:'DELETE'});
 }
 const after=await admin.data('/api/maker/manage/categories');assert.deepEqual(after.items.map(c=>[c.cid,c.parentCid,c.name]),before.items.map(c=>[c.cid,c.parentCid,c.name]));
-fs.writeFileSync(new URL('./management-verification.json',import.meta.url),JSON.stringify({passed:true,timestamp:new Date().toISOString(),checks:passed,cleanup:'temporary categories, topic and account removed; original structure preserved'},null,2));
+fs.writeFileSync(new URL('../../runtime/management-verification.json',import.meta.url),JSON.stringify({passed:true,timestamp:new Date().toISOString(),checks:passed,cleanup:'temporary categories, topic and account removed; original structure preserved'},null,2));
 console.log('PASS cleanup and original community structure preserved.');

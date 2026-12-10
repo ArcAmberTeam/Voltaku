@@ -9,10 +9,7 @@
 **/Thumbs.db
 /server-backups/
 /runtime/*
-!/runtime/*.mjs
-!/runtime/*.cjs
-!/runtime/package.json
-!/runtime/package-lock.json
+!/runtime/.gitkeep
 /forum/config.json
 /forum/config.json.*
 /forum/public/uploads/

@@ -11,7 +11,7 @@ if (Test-Path -LiteralPath $pidFile) {
   }
   Remove-Item -LiteralPath $pidFile
 }
-$pgCtl = Join-Path $projectRoot 'runtime/node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe'
+$pgCtl = & (Join-Path $PSScriptRoot 'database/find-pg-ctl.ps1')
 $dataPath = Join-Path $projectRoot 'runtime/data'
 & $pgCtl status -D $dataPath *> $null
 if ($LASTEXITCODE -eq 0) { & $pgCtl stop -D $dataPath -m fast -w; if ($LASTEXITCODE -ne 0) { throw 'Database stop failed.' } }

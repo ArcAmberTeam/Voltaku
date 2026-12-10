@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
-const require=createRequire(new URL('../forum/package.json',import.meta.url));
+const require=createRequire(new URL('../../forum/package.json',import.meta.url));
 const sharp=require('sharp');
 const base='http://localhost:4567';
-const secrets=JSON.parse(fs.readFileSync(new URL('./local-secrets.json',import.meta.url)));
+const secrets=JSON.parse(fs.readFileSync(new URL('../../runtime/local-secrets.json',import.meta.url)));
 class Client{
  cookie='';csrf='';
  async call(path,options={}){const r=await fetch(base+path,{redirect:'manual',...options,headers:{cookie:this.cookie,'x-csrf-token':this.csrf,...options.headers}});if(r.headers.getSetCookie().length)this.cookie=r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');return r;}
@@ -49,4 +49,4 @@ try{
  if(uid)await admin.data('/api/v3/users/'+uid,{method:'DELETE'});
 }
 assert.deepEqual(await admin.data('/api/maker/manage/banners'),original);
-fs.writeFileSync(new URL('./banner-verification.json',import.meta.url),JSON.stringify({passed:true,checks,timestamp:new Date().toISOString()},null,2));console.log('PASS '+checks.join('; '));
+fs.writeFileSync(new URL('../../runtime/banner-verification.json',import.meta.url),JSON.stringify({passed:true,checks,timestamp:new Date().toISOString()},null,2));console.log('PASS '+checks.join('; '));

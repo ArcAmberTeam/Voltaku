@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
-const require=createRequire(new URL('../forum/package.json',import.meta.url));
+const require=createRequire(new URL('../../forum/package.json',import.meta.url));
 const sharp=require('sharp');
 const base='http://localhost:4567';
-const secrets=JSON.parse(fs.readFileSync(new URL('./local-secrets.json',import.meta.url)));
+const secrets=JSON.parse(fs.readFileSync(new URL('../../runtime/local-secrets.json',import.meta.url)));
 class Client{
  cookie='';csrf='';
  async call(path,options={}){const r=await fetch(base+path,{redirect:'manual',...options,headers:{cookie:this.cookie,'x-csrf-token':this.csrf,...options.headers}});if(r.headers.getSetCookie().length)this.cookie=r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');return r;}
@@ -51,7 +51,7 @@ try{
  await admin.data(`/api/maker/manage/resources/${resourceId}/restore`,{method:'POST'});assert.equal((await guest.call('/api/maker/resources/'+resourceId)).status,200);
  console.log('PASS resource moderation and restoration.');
  const settings=await admin.data('/api/maker/manage/overview');await admin.data('/api/maker/manage/settings',json('PUT',{title:settings.title,description:settings.description,postQueue:settings.postQueue}));
- fs.writeFileSync(new URL('./editorial-verification.json',import.meta.url),JSON.stringify({passed:true,date:new Date().toISOString(),checks:['admin-authorization','CSRF','draft-persistence','draft-isolation','private-cover','sanitized-preview','member-publishing','cover-layout','author-permission','featured','pinned','locked','delete-restore','resource-restore','settings-save']},null,2));
+ fs.writeFileSync(new URL('../../runtime/editorial-verification.json',import.meta.url),JSON.stringify({passed:true,date:new Date().toISOString(),checks:['admin-authorization','CSRF','draft-persistence','draft-isolation','private-cover','sanitized-preview','member-publishing','cover-layout','author-permission','featured','pinned','locked','delete-restore','resource-restore','settings-save']},null,2));
 }finally{
  if(resourceId)await admin.call(`/api/maker/manage/resources/${resourceId}/hide`,{method:'POST'});
  await admin.call(`/api/v3/users/${uid}`,{method:'DELETE'});

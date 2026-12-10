@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
-const require=createRequire(new URL('../forum/package.json',import.meta.url));
+const require=createRequire(new URL('../../forum/package.json',import.meta.url));
 const sharp=require('sharp');
 const base='http://localhost:4567';
-const secrets=JSON.parse(fs.readFileSync(new URL('./local-secrets.json',import.meta.url)));
+const secrets=JSON.parse(fs.readFileSync(new URL('../../runtime/local-secrets.json',import.meta.url)));
 class Client{
  cookie='';csrf='';
  async call(path,options={}){const r=await fetch(base+path,{redirect:'manual',...options,headers:{cookie:this.cookie,'x-csrf-token':this.csrf,...options.headers}});if(r.headers.getSetCookie().length)this.cookie=r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');return r;}
@@ -32,4 +32,4 @@ try{
  for(const sort of ['activity','newest','popular','unanswered']){const data=await guest.data('/api/maker/articles?sort='+sort);if(sort==='unanswered')assert(data.items.every(t=>t.postcount<=1));assert(data.items.every(t=>Number.isFinite(t.lastposttime)));}passed.push('forum sorting and unanswered filters');
  const {limiter}=require('../plugins/nodebb-plugin-maker-resources/security');let time=0,accepted=0,status=0,headers={};const limit=limiter({limit:2,windowMs:1000,now:()=>time});const req={ip:'test'},res={set(k,v){headers[k]=v;return this},status(s){status=s;return this},json(){}};limit(req,res,()=>accepted++);limit(req,res,()=>accepted++);limit(req,res,()=>accepted++);assert.equal(accepted,2);assert.equal(status,429);assert.equal(headers['Retry-After'],'1');time=1001;limit(req,res,()=>accepted++);assert.equal(accepted,3);passed.push('rate limit denies excess requests and recovers after expiry');
 }finally{if(uid)await admin.data('/api/v3/users/'+uid,{method:'DELETE'});}
-fs.writeFileSync(new URL('./community-verification.json',import.meta.url),JSON.stringify({passed:true,timestamp:new Date().toISOString(),checks:passed,cleanup:'temporary member deleted'},null,2));console.log(passed);
+fs.writeFileSync(new URL('../../runtime/community-verification.json',import.meta.url),JSON.stringify({passed:true,timestamp:new Date().toISOString(),checks:passed,cleanup:'temporary member deleted'},null,2));console.log(passed);

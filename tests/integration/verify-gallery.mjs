@@ -3,7 +3,7 @@ import path from 'node:path';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
-const root=path.resolve(import.meta.dirname,'..'),require=createRequire(path.join(root,'forum/package.json')),sharp=require('sharp');
+const root=path.resolve(import.meta.dirname, '../..'),require=createRequire(path.join(root,'forum/package.json')),sharp=require('sharp');
 const base='http://localhost:4567',json=(method,data)=>({method,headers:{'Content-Type':'application/json'},body:JSON.stringify(data)}),checks=[];
 const pass=name=>{checks.push(name);console.log('PASS '+name);};
 class Client{cookie='';csrf='';async call(url,options={}){const r=await fetch(base+url,{redirect:'manual',...options,headers:{cookie:this.cookie,'x-csrf-token':this.csrf,...options.headers}});if(r.headers.getSetCookie().length)this.cookie=r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');return r;}async data(url,options={},status=200){const r=await this.call(url,options),d=await r.json();assert.equal(r.status,status,JSON.stringify(d));return d;}async login(username,password){this.csrf=(await this.data('/api/config')).csrf_token;await this.data('/login',json('POST',{username,password}));this.csrf=(await this.data('/api/config')).csrf_token;}}
