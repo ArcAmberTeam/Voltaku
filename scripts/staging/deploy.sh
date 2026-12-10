@@ -3,8 +3,9 @@
 set -euo pipefail
 
 base=/srv/voltaku
-repo=https://github.com/ArcAmberTeam/Voltaku.git
-runs=https://api.github.com/repos/ArcAmberTeam/Voltaku/actions/workflows/staging.yml/runs
+api=https://api.github.com/repos/ArcAmberTeam/Voltaku
+archive_url=https://codeload.github.com/ArcAmberTeam/Voltaku/tar.gz
+runs=$api/actions/workflows/staging.yml/runs
 export PATH=/usr/local/bin:/usr/bin:/bin
 umask 027
 
@@ -12,7 +13,10 @@ exec 9>"$base/deploy.lock"
 flock -n 9 || exit 0
 previous=$(readlink -e "$base/current")
 test -s "$base/shared/config.json"
-head_sha=$(git ls-remote --exit-code "$repo" refs/heads/develop | cut -f1)
+develop_head() {
+  curl -fsSL --retry 2 --max-time 20 "$api/git/ref/heads/develop" | jq -er '.object.sha'
+}
+head_sha=$(develop_head)
 [[ $head_sha =~ ^[a-f0-9]{40}$ ]]
 release="$base/releases/$head_sha"
 [[ $previous != "$release" ]] || exit 0
@@ -27,10 +31,15 @@ if [[ ! -f $release/.staging-built ]]; then
   # Dependencies and NodeBB assets can contain absolute symlinks. Build at the final path.
   rm -rf -- "$release"
   mkdir -p "$release"
-  git -C "$release" init --quiet
-  git -C "$release" fetch --quiet --depth=1 "$repo" refs/heads/develop
-  [[ $(git -C "$release" rev-parse FETCH_HEAD) == "$head_sha" ]] || exit 0
-  git -C "$release" checkout --quiet --detach FETCH_HEAD
+  archive=$(mktemp "$base/releases/.source-XXXXXXXX")
+  trap 'rm -f -- "$archive"' EXIT
+  curl -fsSL --retry 3 --max-time 300 "$archive_url/$head_sha" -o "$archive"
+  [[ $(git get-tar-commit-id < <(gzip -dc "$archive")) == "$head_sha" ]] || {
+    echo "Source archive does not match the validated commit" >&2
+    exit 1
+  }
+  tar -xzf "$archive" --strip-components=1 --no-same-owner -C "$release" "Voltaku-$head_sha"
+  test -f "$release/forum/package-lock.json"
   rm -rf -- "$release/runtime" "$release/forum/public/uploads"
   ln -s "$base/shared/runtime" "$release/runtime"
   ln -s "$base/shared/uploads" "$release/forum/public/uploads"
@@ -50,7 +59,7 @@ switch_release() {
 }
 
 # A newer push can arrive during the build. Let the next timer run pick it up.
-[[ $(git ls-remote --exit-code "$repo" refs/heads/develop | cut -f1) == "$head_sha" ]] || exit 0
+[[ $(develop_head) == "$head_sha" ]] || exit 0
 healthy() {
   for ((attempt=0; attempt<30; attempt++)); do
     if curl -fsS --max-time 3 http://127.0.0.1:4567/api/maker/health 2>/dev/null |
