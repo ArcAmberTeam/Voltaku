@@ -1,0 +1,1 @@
+{"name":"nodebb-plugin-maker-resources","version":"2.0.0","description":"创客论坛配套资源广场","main":"library.js","license":"GPL-3.0","engines":{"node":">=22"},"nbbpm":{"compatibility":"^4.0.0"}}

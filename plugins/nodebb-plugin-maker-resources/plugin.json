@@ -1,0 +1,56 @@
+{
+  "id": "nodebb-plugin-maker-resources",
+  "name": "创客资源广场",
+  "library": "./library.js",
+  "hooks": [
+    {
+      "hook": "static:app.load",
+      "method": "init"
+    },
+    {
+      "hook": "filter:register.build",
+      "method": "registration.build"
+    },
+    {
+      "hook": "filter:register.check",
+      "method": "registration.check"
+    },
+    {
+      "hook": "filter:register.shouldQueue",
+      "method": "registration.authorize"
+    },
+    {
+      "hook": "filter:user.create",
+      "method": "registration.markVerified"
+    },
+    {
+      "hook": "filter:user.addToApprovalQueue",
+      "method": "registration.markQueued"
+    },
+    {
+      "hook": "filter:post.shouldQueue",
+      "method": "aiReview.shouldQueue"
+    },
+    {
+      "hook": "filter:post-queue.save",
+      "method": "aiReview.queueRecord"
+    },
+    {
+      "hook": "action:post-queue:submitFromQueue",
+      "method": "aiReview.accepted"
+    },
+    {
+      "hook": "filter:meta.getLinkTags",
+      "method": "brandStyles"
+    }
+  ],
+  "staticDirs": {
+    "public": "./public"
+  },
+  "scripts": [
+    "public/forum.js"
+  ],
+  "css": [
+    "public/forum.css"
+  ]
+}

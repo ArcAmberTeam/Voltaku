@@ -1,0 +1,25 @@
+.site-header .site-brand,.topbar .site-brand{display:flex;align-items:center;gap:12px;flex-shrink:0;font-size:18px;font-weight:650;letter-spacing:0}
+.site-brand .site-wordmark{display:block;width:clamp(78px,8vw,114px);height:auto;object-fit:contain}
+.site-brand-name{white-space:nowrap}
+@media(max-width:800px){.site-header .site-brand,.topbar .site-brand{font-size:16px;gap:8px}.site-brand .site-wordmark{width:82px}}
+@media(max-width:430px){.site-header .site-brand,.topbar .site-brand{flex-basis:100%}}
+
+@font-face {
+ font-family: "Voltaku Pixel";
+ src: url("./assets/voltaku-pixel.woff") format("woff");
+ font-style: normal;
+ font-weight: 700;
+ font-display: swap;
+}
+
+.site-brand .site-brand-name,
+[component="siteTitle"],
+[component="siteTitle"] > :first-child {
+ font-family: "Voltaku Pixel", monospace;
+ font-size: 20px !important;
+ font-weight: 700 !important;
+ font-style: normal;
+ line-height: 1.2;
+ letter-spacing: normal;
+ font-synthesis: none;
+}

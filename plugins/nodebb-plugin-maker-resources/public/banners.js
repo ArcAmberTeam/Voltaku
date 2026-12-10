@@ -1,0 +1,53 @@
+'use strict';
+
+function bannerMarkup(data) {
+ if(!data?.items?.length)return '';
+ return `<section class="home-carousel" aria-label="首页推荐与广告" aria-roledescription="轮播图"><div class="ad-viewport">${data.items.map((slide,index)=>{
+  const body=`<img src="${esc(slide.imageUrl)}" alt="${esc(slide.title)}" ${index?'loading="lazy"':'fetchpriority="high"'}><span class="ad-badge">${esc(slide.label)}</span>${slide.showText!==false?`<div class="ad-caption"><h2>${esc(slide.title)}</h2>${slide.caption?`<p>${esc(slide.caption)}</p>`:''}</div>`:''}`;
+  return `<div class="ad-slide" role="group" aria-roledescription="幻灯片" aria-label="第 ${index+1} 张，共 ${data.items.length} 张" ${index?'hidden':''}>${slide.link?`<a href="${esc(slide.link)}" ${slide.newTab?'target="_blank" rel="noopener noreferrer sponsored"':''}>${body}</a>`:`<div class="ad-no-link">${body}</div>`}</div>`;
+ }).join('')}</div><div class="ad-controls"><span class="ad-counter">01 / ${String(data.items.length).padStart(2,'0')}</span>${data.items.length>1?`<div class="ad-dots">${data.items.map((s,i)=>`<button aria-label="查看第 ${i+1} 张：${esc(s.title)}" aria-pressed="${i===0}" data-slide="${i}"></button>`).join('')}</div><div class="ad-buttons"><button data-carousel="prev" aria-label="上一张">‹</button><button data-carousel="toggle" aria-label="暂停自动轮播">Ⅱ</button><button data-carousel="next" aria-label="下一张">›</button></div>`:'<span class="ad-single">社区展示位</span>'}</div></section>`;
+}
+
+function mountBanner(data) {
+ const root=document.querySelector('.home-carousel');if(!root||data.items.length<2)return;
+ const slides=[...root.querySelectorAll('.ad-slide')],dots=[...root.querySelectorAll('[data-slide]')];
+ const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ let index=0,timer,playing=data.settings.autoplay&&!motion.matches,hover=false,focused=false,startX=null,suppressClickUntil=0;
+ const toggle=root.querySelector('[data-carousel=toggle]');
+ function schedule(){clearTimeout(timer);if(playing&&!hover&&!focused&&!document.hidden)timer=setTimeout(()=>show(index+1),data.settings.interval*1000);}
+ function show(next){index=(next+slides.length)%slides.length;slides.forEach((slide,i)=>{slide.hidden=i!==index;});dots.forEach((dot,i)=>dot.setAttribute('aria-pressed',String(i===index)));root.querySelector('.ad-counter').textContent=String(index+1).padStart(2,'0')+' / '+String(slides.length).padStart(2,'0');schedule();}
+ function updateToggle(){toggle.textContent=playing?'Ⅱ':'▶';toggle.setAttribute('aria-label',playing?'暂停自动轮播':'开始自动轮播');toggle.title=playing?'暂停自动轮播':'开始自动轮播';schedule();}
+ dots.forEach((dot,i)=>dot.onclick=()=>show(i));
+ root.querySelector('[data-carousel=prev]').onclick=()=>show(index-1);root.querySelector('[data-carousel=next]').onclick=()=>show(index+1);
+ toggle.onclick=()=>{playing=!playing;updateToggle();};
+ root.onmouseenter=()=>{hover=true;schedule();};root.onmouseleave=()=>{hover=false;schedule();};
+ root.onfocusin=()=>{focused=true;schedule();};root.onfocusout=e=>{if(!root.contains(e.relatedTarget)){focused=false;schedule();}};
+ root.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();show(index+(e.key==='ArrowRight'?1:-1));}};
+ const viewport=root.querySelector('.ad-viewport');
+ viewport.onpointerdown=e=>{if(e.pointerType==='touch')startX=e.clientX;};
+ viewport.onpointerup=e=>{if(startX!==null&&Math.abs(e.clientX-startX)>45){suppressClickUntil=Date.now()+500;show(index+(e.clientX<startX?1:-1));}startX=null;};
+ viewport.onpointercancel=()=>{startX=null;};viewport.addEventListener('click',e=>{if(Date.now()<suppressClickUntil){e.preventDefault();e.stopImmediatePropagation();}},true);
+ document.addEventListener('visibilitychange',schedule);motion.addEventListener('change',()=>{if(motion.matches){playing=false;updateToggle();}});
+ updateToggle();
+}
+
+async function manageBanners(panel) {
+ const data=await request('/api/maker/manage/banners');
+ panel.innerHTML=`<div class="category-intro"><div><h2>让重要内容出现在首页</h2><p>独立管理轮播图，可用于社区公告、活动推广或广告投放。</p></div><button class="button compact" id="add-banner">＋ 添加轮播广告</button></div>
+ <form id="banner-settings" class="banner-settings"><label class="check-label"><input type="checkbox" name="enabled" ${data.settings.enabled?'checked':''}> 显示首页轮播</label><label class="check-label"><input type="checkbox" name="autoplay" ${data.settings.autoplay?'checked':''}> 自动播放</label><label>切换间隔 <input type="number" name="interval" min="3" max="20" required value="${data.settings.interval}"> 秒</label><button class="button secondary compact">保存轮播设置</button></form>
+ <div class="banner-admin-list">${data.items.map((slide,i)=>`<article class="banner-admin-card ${slide.enabled?'':'banner-off'}"><img src="${esc(slide.imageUrl)}" alt="${esc(slide.title)}"><div class="banner-admin-copy"><div><span class="status-pill">${esc(slide.label)}</span><span class="status-pill ${slide.enabled?'':'off'}">${slide.enabled?'已启用':'已停用'}</span></div><h3>${esc(slide.title)}</h3><p>${esc(slide.caption||'未设置副标题')}</p><small>${slide.link?esc(slide.link):'仅展示图片，不跳转'}${slide.newTab?' · 新窗口打开':''}</small><div class="table-actions"><button data-edit-banner="${slide.id}">编辑 / 更换图片</button><button data-toggle-banner="${slide.id}">${slide.enabled?'停用':'启用'}</button><button data-banner-order="up" data-id="${slide.id}" ${i===0?'disabled':''}>上移 ↑</button><button data-banner-order="down" data-id="${slide.id}" ${i===data.items.length-1?'disabled':''}>下移 ↓</button><button class="danger" data-delete-banner="${slide.id}">删除</button></div></div><span class="banner-order-number">${String(i+1).padStart(2,'0')}</span></article>`).join('')||'<div class="empty banner-empty"><h2>还没有轮播广告</h2><p>点击“添加轮播广告”上传第一张图片。没有启用图片时，首页自动收起这个位置。</p></div>'}</div><p class="help">建议上传 1600 × 800 横图，JPG / PNG / WebP，单张不超过 10 MB。首页自动裁切展示；支持最多 30 张。悬停、键盘聚焦或页面隐藏时暂停自动切换。删除会同时删除该广告的图片。</p><a class="text-link" href="/feed">查看首页效果 ↗</a>`;
+ async function refresh(message){await manageBanners(panel);notice(message);}
+ function formData(slide){const body=new FormData();for(const key of ['title','caption','label','link','enabled','newTab','showText','order'])body.set(key,slide[key]??'');return body;}
+ function edit(slide={title:'',caption:'',link:'',label:'广告',enabled:true,showText:true,newTab:false,order:Math.max(0,...data.items.map(s=>s.order))+1}) {
+  const dialog=document.createElement('dialog');dialog.className='management-dialog banner-dialog';
+  dialog.innerHTML=`<form class="category-editor"><div class="dialog-heading"><h2>${slide.id?'编辑轮播广告':'添加轮播广告'}</h2><button type="button" aria-label="关闭" data-close>×</button></div><div class="banner-image-preview">${slide.id?`<img src="${esc(slide.imageUrl)}" alt="当前轮播图">`:'<span>上传一张横向图片</span>'}</div><label>广告图片${slide.id?'（不选择则保留原图）':''}<input name="image" type="file" accept="image/jpeg,image/png,image/webp" ${slide.id?'':'required'}></label><label>标题 / 图片说明<input name="title" maxlength="100" required value="${esc(slide.title)}" placeholder="例如：创客挑战赛报名开启"></label><label>副标题（选填）<input name="caption" maxlength="200" value="${esc(slide.caption)}" placeholder="补充一句介绍"></label><label>跳转链接（选填）<input name="link" maxlength="2000" value="${esc(slide.link)}" placeholder="/resources 或 https://example.com"></label><div class="form-columns"><label>展示标签<select name="label">${['广告','社区推荐','活动'].map(label=>`<option ${label===slide.label?'selected':''}>${label}</option>`).join('')}</select></label><label>排序<input name="order" type="number" min="1" max="10000" value="${slide.order}" required></label></div><label class="check-label"><input name="enabled" type="checkbox" ${slide.enabled?'checked':''}> 启用并展示在首页</label><label class="check-label"><input name="showText" type="checkbox" ${slide.showText!==false?'checked':''}> 图片上叠加标题和副标题</label><label class="check-label"><input name="newTab" type="checkbox" ${slide.newTab?'checked':''}> 在新窗口打开链接</label><div class="dialog-error" role="alert"></div><div class="dialog-actions"><button type="button" class="button secondary compact" data-close>取消</button><button class="button compact" type="submit">${slide.id?'保存修改':'添加广告'}</button></div></form>`;
+  document.body.append(dialog);dialog.showModal();let objectUrl;
+  dialog.onclose=()=>{if(objectUrl)URL.revokeObjectURL(objectUrl);dialog.remove();};dialog.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>dialog.close());
+  const form=dialog.querySelector('form'),image=form.elements.image;
+  image.onchange=()=>{const file=image.files[0];if(!file)return;if(file.size>10*1024*1024){image.value='';dialog.querySelector('.dialog-error').textContent='图片不能超过 10 MB';return;}if(objectUrl)URL.revokeObjectURL(objectUrl);objectUrl=URL.createObjectURL(file);dialog.querySelector('.banner-image-preview').innerHTML=`<img src="${objectUrl}" alt="待上传图片预览">`;};
+  form.onsubmit=async e=>{e.preventDefault();const fields=form.elements,body=new FormData(form);body.set('enabled',fields.enabled.checked);body.set('newTab',fields.newTab.checked);body.set('showText',fields.showText.checked);if(!image.files.length)body.delete('image');const submit=form.querySelector('[type=submit]');submit.disabled=true;try{await request('/api/maker/manage/banners'+(slide.id?'/'+slide.id:''),{method:slide.id?'PUT':'POST',body});dialog.close();await refresh('轮播广告已保存，刷新首页即可看到。');}catch(err){dialog.querySelector('.dialog-error').textContent=err.message;submit.disabled=false;}};
+ }
+ panel.querySelector('#add-banner').onclick=()=>edit();
+ panel.querySelector('#banner-settings').onsubmit=async e=>{e.preventDefault();const f=e.target.elements,button=e.target.querySelector('button');button.disabled=true;try{await request('/api/maker/manage/banner-settings',json('PUT',{enabled:f.enabled.checked,autoplay:f.autoplay.checked,interval:Number(f.interval.value)}));await refresh('轮播设置已保存。');}catch(err){notice(err.message,true);button.disabled=false;}};
+ panel.querySelector('.banner-admin-list').onclick=async e=>{const button=e.target.closest('button');if(!button)return;const id=button.dataset.editBanner||button.dataset.toggleBanner||button.dataset.deleteBanner||button.dataset.id;const slide=data.items.find(s=>s.id===id);if(!slide)return;if(button.dataset.editBanner){edit(slide);return;}if(button.dataset.deleteBanner&&!confirm('删除“'+slide.title+'”及对应图片？此操作无法撤销，也可选择停用以保留。'))return;button.disabled=true;try{if(button.dataset.deleteBanner)await request('/api/maker/manage/banners/'+id,{method:'DELETE'});else if(button.dataset.bannerOrder)await request('/api/maker/manage/banners/'+id+'/reorder',json('POST',{direction:button.dataset.bannerOrder}));else await request('/api/maker/manage/banners/'+id,{method:'PUT',body:formData({...slide,enabled:!slide.enabled})});await refresh('轮播广告已更新。');}catch(err){notice(err.message,true);button.disabled=false;}};
+}
