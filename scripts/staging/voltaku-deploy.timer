@@ -1,0 +1,10 @@
+[Unit]
+Description=Check for validated Voltaku staging updates
+
+[Timer]
+OnBootSec=2min
+OnUnitInactiveSec=2min
+Unit=voltaku-deploy.service
+
+[Install]
+WantedBy=timers.target

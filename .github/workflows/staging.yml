@@ -1,0 +1,37 @@
+name: Validate staging release
+
+on:
+  push:
+    branches: [develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: staging-validation
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    environment: staging
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: '24'
+      - name: Install forum dependencies
+        run: npm ci --prefix forum --omit=dev --no-audit --no-fund
+      - name: Validate the staging updater and the installed plugin
+        run: |
+          bash -n scripts/staging/deploy.sh
+          shellcheck scripts/staging/deploy.sh
+          node --check forum/app.js
+          find plugins/nodebb-plugin-maker-resources -maxdepth 1 \( -name '*.js' -o -name '*.mjs' -o -name '*.cjs' \) -print0 | xargs -0 -r -n1 node --check
+          cd forum
+          node -e "require.resolve('nodebb-plugin-maker-resources'); require('pg'); require('sharp')"

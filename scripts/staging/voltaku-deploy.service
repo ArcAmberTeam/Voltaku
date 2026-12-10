@@ -1,0 +1,11 @@
+[Unit]
+Description=Apply the validated Voltaku develop revision
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=voltaku
+Group=voltaku
+ExecStart=/bin/bash /usr/local/lib/voltaku/deploy.sh
+TimeoutStartSec=25min

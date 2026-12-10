@@ -12,6 +12,4 @@ This initial source snapshot was prepared from `D:\cncf` on 2026-12-10.
 
 ## Development
 
-Push development commits to `rioco`, then open a pull request targeting `main`.
-Required code-owner reviewers: `16602499284-dot`, `IwakuraRin`, `Metalxiaoxiao` (one approval).
-Repository administrators may bypass review requirements only through a pull request, once the corresponding GitHub ruleset is enabled.
+Open development pull requests against `develop` for staging. Other contributors need one approving repository administrator. Repository administrators may merge through a pull request without an additional review. Keep the owners on `develop` aligned with the repository administrator list when access changes. The `main` ruleset governs releases separately.
