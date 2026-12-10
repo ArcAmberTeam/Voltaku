@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
+const path = require('node:path');
 const origin = 'http://localhost:4567';
 const endpoint = '/api/maker/manage/activities';
 const now = Date.now(), hour = 3600000;
@@ -32,16 +33,16 @@ class Client {
 
 (async()=>{
  const admin = new Client(), guest = new Client();
- const {adminPassword} = JSON.parse(fs.readFileSync('runtime/local-secrets.json','utf8'));
+ const {adminPassword} = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../runtime/local-secrets.json'),'utf8'));
  await admin.login('admin', adminPassword);
  if (process.argv.includes('--prepare-ui')) {
   const fixture=await admin.data(endpoint,201,json('POST',{...payload,title:'本机站内报名界面验证 '+now,action:'publish'}));
-  fs.writeFileSync('runtime/signup-ui-fixture.json',JSON.stringify({id:fixture.id,title:fixture.title}));
+  fs.writeFileSync(path.resolve(__dirname, '../../runtime/signup-ui-fixture.json'),JSON.stringify({id:fixture.id,title:fixture.title}));
   console.log('/activities/'+fixture.id);
   return;
  }
  if (process.argv.includes('--cleanup-ui')) {
-  const fixture=JSON.parse(fs.readFileSync('runtime/signup-ui-fixture.json','utf8'));
+  const fixture=JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../runtime/signup-ui-fixture.json'),'utf8'));
   const url=endpoint+'/'+fixture.id;
   let activity=await admin.data(url);
   assert.equal(activity.title,fixture.title);assert(activity.title.startsWith('本机站内报名界面验证 '));

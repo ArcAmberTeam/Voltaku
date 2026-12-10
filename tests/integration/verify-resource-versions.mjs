@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
 import {Worker} from 'node:worker_threads';
-const root=path.resolve(import.meta.dirname,'..'),req=createRequire(path.join(root,'forum/package.json'));
+const root=path.resolve(import.meta.dirname, '../..'),req=createRequire(path.join(root,'forum/package.json'));
 const {zipSync,unzipSync,strToU8}=req('fflate'),sharp=req('sharp');
 const dir=path.join(root,'runtime/model-fixtures');fs.mkdirSync(dir,{recursive:true});
 const mesh='<mesh><vertices><vertex x="0" y="0" z="0"/><vertex x="2" y="0" z="0"/><vertex x="0" y="3" z="4"/></vertices><triangles><triangle v1="0" v2="1" v3="2"/></triangles></mesh>';

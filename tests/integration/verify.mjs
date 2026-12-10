@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 const base='http://localhost:4567';
-const secrets=JSON.parse(fs.readFileSync(new URL('./local-secrets.json',import.meta.url)));
+const secrets=JSON.parse(fs.readFileSync(new URL('../../runtime/local-secrets.json',import.meta.url)));
 let cookie='',csrf='';
 async function call(url,options={},authenticated=true){const r=await fetch(base+url,{redirect:'manual',...options,headers:{...(authenticated?{cookie,'x-csrf-token':csrf}:{}),...options.headers}});if(authenticated&&r.headers.getSetCookie().length)cookie=r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');return r;}
 let r=await call('/api/config');csrf=(await r.json()).csrf_token;
@@ -59,4 +59,4 @@ try {
  ({cookie,csrf}=adminSession);
  r=await call(`/api/v3/users/${qaUid}`,{method:'DELETE'});assert.equal(r.status,200,'Temporary account cleanup failed');
 }
-fs.writeFileSync(new URL('./verification.json',import.meta.url),JSON.stringify({date:new Date().toISOString(),passed:true,checks:['login','publish','topic-link','file-roundtrip','favorite','edit','anonymous-write-denial','csrf','unsafe-url','withdrawn-file-denial','search','ordinary-member-publish','cross-author-edit-denial','cross-author-delete-denial'],resourceCount:all.total},null,2));
+fs.writeFileSync(new URL('../../runtime/verification.json',import.meta.url),JSON.stringify({date:new Date().toISOString(),passed:true,checks:['login','publish','topic-link','file-roundtrip','favorite','edit','anonymous-write-denial','csrf','unsafe-url','withdrawn-file-denial','search','ordinary-member-publish','cross-author-edit-denial','cross-author-delete-denial'],resourceCount:all.total},null,2));

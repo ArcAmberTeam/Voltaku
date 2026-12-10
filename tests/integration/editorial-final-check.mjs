@@ -2,10 +2,10 @@ import fs from 'node:fs';
 import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import {createRequire} from 'node:module';
-const require=createRequire(new URL('../forum/package.json',import.meta.url));
+const require=createRequire(new URL('../../forum/package.json',import.meta.url));
 const sharp=require('sharp');
 const base='http://localhost:4567';
-const secrets=JSON.parse(fs.readFileSync(new URL('./local-secrets.json',import.meta.url)));
+const secrets=JSON.parse(fs.readFileSync(new URL('../../runtime/local-secrets.json',import.meta.url)));
 class Client{
  cookie='';csrf='';
  async call(path,options={}){const r=await fetch(base+path,{redirect:'manual',...options,headers:{cookie:this.cookie,'x-csrf-token':this.csrf,...options.headers}});if(r.headers.getSetCookie().length)this.cookie=r.headers.getSetCookie().map(c=>c.split(';')[0]).join('; ');return r;}
@@ -30,4 +30,4 @@ if(draft.title==='图文编辑器界面验证（临时草稿）')await admin.dat
 assert.equal((await admin.call('/resources')).status,200);
 assert.equal((await admin.call('/post-queue')).status,200);
 console.log('PASS reading views deduplicate; active dashboard counts; clean excerpts; resource page; moderation queue; UI test draft cleaned.');
-fs.writeFileSync(new URL('./editorial-final-check.json',import.meta.url),JSON.stringify({passed:true,timestamp:new Date().toISOString(),topics:overview.topics,resources:overview.resources},null,2));
+fs.writeFileSync(new URL('../../runtime/editorial-final-check.json',import.meta.url),JSON.stringify({passed:true,timestamp:new Date().toISOString(),topics:overview.topics,resources:overview.resources},null,2));

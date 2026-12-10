@@ -3,11 +3,11 @@ const crypto = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 const { createRequire } = require('node:module');
-const core = createRequire(path.resolve('forum/package.json'));
+const core = createRequire(path.resolve(__dirname, '../../forum/package.json'));
 core('./require-main');
 core('./nodebb-global');
 core('nconf').argv().env({separator:'__'});
-core('./src/prestart').loadConfig(path.resolve('forum/config.json'));
+core('./src/prestart').loadConfig(path.resolve(__dirname, '../../forum/config.json'));
 core('./src/prestart').setupWinston();
 const db = core('./src/database');
 const origin = 'http://localhost:4567';
@@ -35,7 +35,7 @@ async function test() {
  let revision;
  try {
   csrf=(await authed('/api/config')).csrf_token;
-  const {adminPassword} = JSON.parse(fs.readFileSync('runtime/local-secrets.json','utf8'));
+  const {adminPassword} = JSON.parse(fs.readFileSync(path.resolve(__dirname, '../../runtime/local-secrets.json'),'utf8'));
   await authed('/login',json('POST',{username:'admin',password:adminPassword}));
   csrf=(await authed('/api/config')).csrf_token;
   for(const section of ['pages','navigation','homepage'])await http(cms+'/'+section,{},403);

@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $projectRoot = Split-Path -Parent $PSScriptRoot
 $nodePath = (Get-Command node.exe).Source
-$pgCtl = Join-Path $projectRoot 'runtime/node_modules/@embedded-postgres/windows-x64/native/bin/pg_ctl.exe'
+$pgCtl = & (Join-Path $PSScriptRoot 'database/find-pg-ctl.ps1')
 $dataPath = Join-Path $projectRoot 'runtime/data'
 $dbPort = [int]((Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'forum/config.json') | ConvertFrom-Json).postgres.port)
 & $pgCtl status -D $dataPath *> $null
